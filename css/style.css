@@ -75,3 +75,80 @@ body {
         0 0 8px #00d9ff,
         0 0 20px #00d9ff;
 }
+
+.damage {
+    animation: damageFlash 0.15s;
+}
+
+@keyframes damageFlash {
+    0% {
+        filter: brightness(1);
+    }
+
+    50% {
+        filter: brightness(2);
+    }
+
+    100% {
+        filter: brightness(1);
+    }
+}
+
+#gameOver {
+    position: fixed;
+    inset: 0;
+    
+    z-index: 100;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    background: rgba(0, 5, 20, 0.88);
+    
+    color: white;
+
+    text-align: center;
+
+    text-shadow:
+        0 0 10px #00d9ff,
+        0 0 30px #00d9ff;
+}
+
+#gameOver h1 {
+    font-size: 64px;
+    margin-bottom: 20px;
+}
+
+#gameOver p {
+    font-size: 24px;
+}
+#gameOver.hidden{
+    display: none;
+}
+#gameOver button {
+    margin-top: 30px;
+
+    padding: 14px 35px;
+
+    border: 1px solid #00d9ff;
+    border-radius: 8px;
+
+    background: rgba(0, 217, 255, 0.1);
+
+    color: white;
+
+    font-size: 18px;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 0 15px rgba(0, 217, 255, 0.5);
+
+    transition: 0.2s;
+}
+
+#gameOver button:hover {
+    background: rgba(0, 217, 255, 0.3);
+}

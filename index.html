@@ -22,7 +22,18 @@
     </div>
 
     <canvas id="gameCanvas"></canvas>
-
+    <div id="gameOver" class="hidden">
+        <h1>GAME OVER</h1>
+    
+        <p>
+            Уничтожено пчёл:
+            <span id="finalScore">0</span>
+        </p>
+    
+        <button onclick="location.reload()">
+            Играть снова
+        </button>
+    </div>
     <script src="./js/script.js"></script>
 
 </body>

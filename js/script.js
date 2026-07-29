@@ -15,6 +15,13 @@ const beeImage = new Image();
 beeImage.src = "./images/vrag.png";
 
 // ========================================
+// ИГРА
+// ========================================
+
+let score = 0;
+let gameOver = false;
+
+// ========================================
 // ИГРОК
 // ========================================
 
@@ -35,6 +42,7 @@ const player = {
 // ========================================
 
 const bees = [];
+const explosions = [];
 
 const beeSettings = {
     width: 70,
@@ -47,12 +55,6 @@ const beeSettings = {
 };
 
 // ========================================
-// СЧЁТ
-// ========================================
-
-let score = 0;
-
-// ========================================
 // ПУЛИ
 // ========================================
 
@@ -61,6 +63,8 @@ const bullets = [];
 const SHOOT_INTERVAL = 450;
 
 function shoot() {
+
+    if (gameOver) return;
 
     bullets.push({
         x: player.x + player.width / 2 - 4,
@@ -73,14 +77,199 @@ function shoot() {
     });
 }
 
-// Автоматическая стрельба
 setInterval(shoot, SHOOT_INTERVAL);
 
+function createExplosion(x, y) {
+    const particles = [];
+
+    for (let i = 0; i < 25; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+
+        particles.push({
+            x: x,
+            y: y,
+
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+
+            size: 2 + Math.random() * 5,
+
+            life: 1
+        });
+    }
+
+    explosions.push({
+        x,
+        y,
+
+        radius: 5,
+        maxRadius: 65,
+
+        life: 1,
+
+        particles
+    });
+}
+
+function updateExplosions() {
+
+    for (
+        let i = explosions.length - 1;
+        i >= 0;
+        i--
+    ) {
+
+        const explosion = explosions[i];
+
+        explosion.radius += 4;
+        explosion.life -= 0.045;
+
+        explosion.particles.forEach((particle) => {
+
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+
+            particle.vx *= 0.96;
+            particle.vy *= 0.96;
+
+            particle.life -= 0.04;
+        });
+
+        if (explosion.life <= 0) {
+            explosions.splice(i, 1);
+        }
+    }
+}
+
+function drawExplosions() {
+
+    explosions.forEach((explosion) => {
+
+        const {
+            x,
+            y,
+            radius,
+            life,
+            particles
+        } = explosion;
+
+        // ==================================
+        // Большая зелёная вспышка
+        // ==================================
+
+        const gradient = ctx.createRadialGradient(
+            x,
+            y,
+            0,
+            x,
+            y,
+            radius
+        );
+
+        gradient.addColorStop(
+            0,
+            `rgba(220, 255, 220, ${life})`
+        );
+
+        gradient.addColorStop(
+            0.2,
+            `rgba(57, 255, 20, ${life * 0.9})`
+        );
+
+        gradient.addColorStop(
+            0.55,
+            `rgba(57, 255, 20, ${life * 0.35})`
+        );
+
+        gradient.addColorStop(
+            1,
+            "rgba(57, 255, 20, 0)"
+        );
+
+        ctx.fillStyle = gradient;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x,
+            y,
+            radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        // ==================================
+        // Неоновое кольцо
+        // ==================================
+
+        ctx.save();
+
+        ctx.strokeStyle =
+            `rgba(57, 255, 20, ${life})`;
+
+        ctx.lineWidth = 4;
+
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur = 25;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            x,
+            y,
+            radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.stroke();
+
+        ctx.restore();
+
+        // ==================================
+        // Частицы
+        // ==================================
+
+        particles.forEach((particle) => {
+
+            if (particle.life <= 0) {
+                return;
+            }
+
+            ctx.save();
+
+            ctx.fillStyle =
+                `rgba(57, 255, 20, ${particle.life})`;
+
+            ctx.shadowColor = "#39ff14";
+            ctx.shadowBlur = 15;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                particle.x,
+                particle.y,
+                particle.size,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+
+            ctx.restore();
+        });
+    });
+}
 // ========================================
 // СОЗДАНИЕ ПЧЕЛЫ
 // ========================================
 
 function spawnBee() {
+
+    if (gameOver) return;
 
     const bee = {
 
@@ -105,7 +294,6 @@ function spawnBee() {
     bees.push(bee);
 }
 
-// Появление пчёл
 setInterval(
     spawnBee,
     beeSettings.spawnInterval
@@ -146,6 +334,14 @@ window.addEventListener(
     (event) => {
 
         keys[event.code] = true;
+
+        // Рестарт
+        if (
+            gameOver &&
+            event.code === "KeyR"
+        ) {
+            restartGame();
+        }
     }
 );
 
@@ -162,6 +358,8 @@ window.addEventListener(
 // ========================================
 
 function updatePlayer() {
+
+    if (gameOver) return;
 
     if (
         keys["ArrowLeft"] ||
@@ -201,6 +399,8 @@ function updatePlayer() {
 
 function updateBullets() {
 
+    if (gameOver) return;
+
     for (
         let i = bullets.length - 1;
         i >= 0;
@@ -225,6 +425,8 @@ function updateBullets() {
 
 function updateBees() {
 
+    if (gameOver) return;
+
     for (
         let i = bees.length - 1;
         i >= 0;
@@ -232,13 +434,22 @@ function updateBees() {
     ) {
 
         const bee = bees[i];
+
         bee.y += bee.speed;
 
-        // Если пчела улетела вниз
+        // ==================================
+        // ПЧЕЛА ДОСТИГЛА ЗОНЫ ОСЫ
+        // ==================================
+
+        const dangerZone =
+            canvas.height - 180;
+
         if (
-            bee.y >
-            canvas.height + bee.height
+            bee.y + bee.height >=
+            dangerZone
         ) {
+
+            loseLife();
 
             bees.splice(i, 1);
         }
@@ -246,10 +457,39 @@ function updateBees() {
 }
 
 // ========================================
-// СТОЛКНОВЕНИЕ ПУЛИ С ПЧЕЛОЙ
+// ПОТЕРЯ ЖИЗНИ
+// ========================================
+
+function loseLife() {
+
+    if (gameOver) return;
+
+    player.lives--;
+
+    updateLives();
+
+    // Небольшой эффект экрана
+
+    canvas.classList.add("damage");
+
+    setTimeout(() => {
+        canvas.classList.remove("damage");
+    }, 150);
+
+    // GAME OVER
+
+    if (player.lives <= 0) {
+        endGame();
+    }
+}
+
+// ========================================
+// СТОЛКНОВЕНИЕ ПУЛИ И ПЧЕЛЫ
 // ========================================
 
 function checkBulletCollisions() {
+
+    if (gameOver) return;
 
     for (
         let b = bullets.length - 1;
@@ -281,14 +521,29 @@ function checkBulletCollisions() {
                     bee.y
             ) {
 
+                // Центр пчелы
+                const explosionX =
+                bee.x + bee.width / 2;
+
+                const explosionY =
+                bee.y + bee.height / 2;
+
+                // Создаём взрыв
+                createExplosion(
+                explosionX,
+                explosionY
+                );
+
                 // Удаляем пулю
                 bullets.splice(b, 1);
 
                 // Удаляем пчелу
                 bees.splice(i, 1);
 
-                // Начисляем очко
+                // +1 к счёту
                 score++;
+
+                updateScore();
 
                 updateScore();
 
@@ -370,7 +625,6 @@ function drawBullets() {
 
     bullets.forEach((bullet) => {
 
-        // Свечение
         ctx.shadowColor = "#39ff14";
         ctx.shadowBlur = 15;
 
@@ -385,6 +639,41 @@ function drawBullets() {
 
         ctx.shadowBlur = 0;
     });
+}
+
+// ========================================
+// ЗОНА ОСЫ
+// ========================================
+
+function drawDangerZone() {
+
+    const zoneY = canvas.height - 180;
+
+    const gradient = ctx.createLinearGradient(
+        0,
+        zoneY,
+        0,
+        canvas.height
+    );
+
+    gradient.addColorStop(
+        0,
+        "rgba(255, 0, 60, 0)"
+    );
+
+    gradient.addColorStop(
+        1,
+        "rgba(255, 0, 60, 0.12)"
+    );
+
+    ctx.fillStyle = gradient;
+
+    ctx.fillRect(
+        0,
+        zoneY,
+        canvas.width,
+        180
+    );
 }
 
 // ========================================
@@ -404,26 +693,95 @@ function updateScore() {
 }
 
 // ========================================
+// ЖИЗНИ
+// ========================================
+
+function updateLives() {
+
+    const livesElement =
+        document.querySelector(".lives");
+
+    if (!livesElement) return;
+
+    livesElement.innerHTML = "";
+
+    for (
+        let i = 0;
+        i < player.lives;
+        i++
+    ) {
+
+        const heart =
+            document.createElement("span");
+
+        heart.textContent = "❤️";
+
+        livesElement.appendChild(heart);
+    }
+}
+
+// ========================================
+// GAME OVER
+// ========================================
+
+function endGame() {
+
+    gameOver = true;
+
+    document
+        .getElementById("gameOver")
+        .classList.remove("hidden");
+
+    document
+        .getElementById("finalScore")
+        .textContent = score;
+}
+
+// ========================================
+// РЕСТАРТ
+// ========================================
+
+function restartGame() {
+
+    score = 0;
+
+    player.lives = 3;
+
+    gameOver = false;
+
+    bees.length = 0;
+    bullets.length = 0;
+
+    updateScore();
+    updateLives();
+
+    document
+        .getElementById("gameOver")
+        .classList.add("hidden");
+}
+
+// ========================================
 // ИГРОВОЙ ЦИКЛ
 // ========================================
 
 function gameLoop() {
 
-    // Фон
     drawBackground();
 
-    // Логика
     updatePlayer();
     updateBullets();
     updateBees();
 
-    // Столкновения
     checkBulletCollisions();
 
-    // Отрисовка
+    updateExplosions();
+
+    drawDangerZone();
     drawBees();
     drawPlayer();
     drawBullets();
+
+    drawExplosions();
 
     requestAnimationFrame(gameLoop);
 }
@@ -433,4 +791,8 @@ function gameLoop() {
 // ========================================
 
 resizeCanvas();
+
+updateLives();
+updateScore();
+
 gameLoop();
